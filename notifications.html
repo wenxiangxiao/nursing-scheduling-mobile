@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>護理智慧排班系統 - 通知中心</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        /* 通知篩選 */
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-chip {
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            background: #fff;
+            color: #666;
+            border: 1.5px solid #E8EDF2;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .filter-chip.active {
+            background: #2196F3;
+            color: #fff;
+            border-color: #2196F3;
+        }
+        .filter-chip .count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px; height: 18px;
+            border-radius: 9px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 4px;
+            padding: 0 5px;
+        }
+        .filter-chip.active .count {
+            background: rgba(255,255,255,0.3);
+            color: #fff;
+        }
+        .filter-chip:not(.active) .count {
+            background: #EF4444;
+            color: #fff;
+        }
+
+        /* 通知項 */
+        .notif-list { margin-bottom: 16px; }
+        .notif-date-label {
+            font-size: 12px;
+            color: #4A5568;
+            font-weight: 700;
+            margin-bottom: 10px;
+            padding-left: 4px;
+            letter-spacing: 0.5px;
+        }
+        .notif-item {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .notif-item:active { background: #F8F8F8; }
+        .notif-item.unread { background: #F0F7FF; }
+        .notif-item.unread::before {
+            content: '';
+            position: absolute;
+            left: 6px; top: 50%;
+            transform: translateY(-50%);
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #2196F3;
+        }
+        .notif-icon {
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .notif-icon.leave-approve { background: #D1FAE5; color: #059669; }
+        .notif-icon.leave-reject { background: #FEE2E2; color: #DC2626; }
+        .notif-icon.schedule { background: #FEF3C7; color: #D97706; }
+        .notif-icon.announcement { background: #E0E7FF; color: #4F46E5; }
+        .notif-icon.system { background: #F3F4F6; color: #6B7280; }
+        .notif-icon.urgent { background: #FEE2E2; color: #DC2626; }
+
+        .notif-content { flex: 1; min-width: 0; }
+        .notif-content .title {
+            font-size: 14px; font-weight: 600; color: #333;
+            margin-bottom: 4px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .notif-content .title .urgent-tag {
+            font-size: 10px;
+            background: #FEE2E2;
+            color: #DC2626;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .notif-content .body {
+            font-size: 13px; color: #666;
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+        .notif-content .time {
+            font-size: 11px; color: #bbb;
+        }
+
+        .notif-actions .btn-accept,
+        .notif-actions .btn-decline {
+            padding: 8px 16px;
+            background: #F3F4F6;
+            color: #666;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        /* 通知詳情彈窗 */
+        .notif-detail-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .notif-detail-modal.show { display: flex; }
+        .notif-detail-sheet {
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            width: 100%; max-width: 480px;
+            padding: 24px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+            animation: slideUp 0.3s ease;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+        .detail-title-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px;
+        }
+        .detail-title-bar h3 { font-size: 17px; font-weight: 700; }
+        .detail-title-bar .close-btn {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #F0F0F0; display: flex; align-items: center; justify-content: center;
+            color: #999; font-size: 14px; cursor: pointer; border: none;
+        }
+        .detail-meta {
+            display: flex; gap: 16px; font-size: 12px; color: #999;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F0F0F0;
+        }
+        .detail-meta .item { display: flex; align-items: center; gap: 4px; }
+        .detail-meta .item i { font-size: 11px; }
+        .detail-body {
+            font-size: 14px; color: #555; line-height: 1.8;
+        }
+
+        /* 全部已讀 */
+        .mark-all-read {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            font-size: 13px;
+            color: #2196F3;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+
+        /* 空狀態 */
+        .empty-notif {
+            text-align: center;
+            padding: 50px 20px;
+            color: #ccc;
+        }
+        .empty-notif i { font-size: 48px; margin-bottom: 12px; }
+        .empty-notif p { font-size: 14px; }
+    </style>
+</head>
+<body>
+    <!-- 頂部列 -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <a href="home.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
+            <span class="page-title">通知中心</span>
+        </div>
+        <div class="top-bar-right">
+            <div class="mark-all-read" onclick="markAllRead()" style="margin:0;padding:8px;">
+                <i class="fas fa-check-double"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 篩選 -->
+        <div class="filter-bar">
+            <div class="filter-chip active" onclick="filterNotif(this, 'all')">全部<span class="count">5</span></div>
+            <div class="filter-chip" onclick="filterNotif(this, 'leave')">預假<span class="count">2</span></div>
+            <div class="filter-chip" onclick="filterNotif(this, 'schedule')">班表<span class="count">1</span></div>
+            <div class="filter-chip" onclick="filterNotif(this, 'announce')">公告<span class="count">2</span></div>
+            <div class="filter-chip" onclick="filterNotif(this, 'system')">系統</div>
+        </div>
+
+        <!-- 通知列表 -->
+        <div class="notif-list">
+            <!-- 今天 -->
+            <div class="notif-date-label">今天</div>
+
+            <div class="notif-item unread" data-type="leave" onclick="showNotifDetail('leave-approve')">
+                <div class="notif-icon leave-approve"><i class="fas fa-check-circle"></i></div>
+                <div class="notif-content">
+                    <div class="title">預假申請已核准</div>
+                    <div class="body">您 11/5（三）的預假申請已由護理長 劉子安 核准。</div>
+                    <div class="time">2小時前</div>
+                </div>
+            </div>
+
+            <div class="notif-item unread" data-type="schedule" onclick="showNotifDetail('schedule-change')">
+                <div class="notif-icon schedule"><i class="fas fa-calendar-day"></i></div>
+                <div class="notif-content">
+                    <div class="title">
+                        班表異動通知
+                        <span class="urgent-tag">重要</span>
+                    </div>
+                    <div class="body">10/20（一）您的班別已由小夜班（E）調整為白班（D），如有疑問請聯繫護理長。</div>
+                    <div class="time">6小時前</div>
+                </div>
+            </div>
+
+            <!-- 昨天 -->
+            <div class="notif-date-label" style="margin-top:16px;">昨天</div>
+
+            <div class="notif-item" data-type="announce" onclick="showNotifDetail('announce-1')">
+                <div class="notif-icon announcement"><i class="fas fa-bullhorn"></i></div>
+                <div class="notif-content">
+                    <div class="title">10月份院內感染管制教育訓練通知</div>
+                    <div class="body">時間：10/15 14:00-16:00，地點：第一會議室，請準時出席。</div>
+                    <div class="time">昨天 09:30</div>
+                </div>
+            </div>
+
+            <div class="notif-item" data-type="announce" onclick="showNotifDetail('announce-2')">
+                <div class="notif-icon announcement"><i class="fas fa-bullhorn"></i></div>
+                <div class="notif-content">
+                    <div class="title">ICU-2F 10月排班表已公佈</div>
+                    <div class="body">10月班表已完成排定並公佈，請至班表查詢頁面查看。如有疑問請於 3 日內向護理長提出。</div>
+                    <div class="time">昨天 08:15</div>
+                </div>
+            </div>
+
+            <!-- 更早 -->
+            <div class="notif-date-label" style="margin-top:16px;">10月3日</div>
+
+            <div class="notif-item" data-type="leave" onclick="showNotifDetail('leave-reject')">
+                <div class="notif-icon leave-reject"><i class="fas fa-times-circle"></i></div>
+                <div class="notif-content">
+                    <div class="title">預假申請已駁回</div>
+                    <div class="body">您 10/3（五）的預假申請因當日人數已滿而被駁回。建議選擇其他日期重新申請。</div>
+                    <div class="time">10/03 14:20</div>
+                </div>
+            </div>
+
+            <div class="notif-item" data-type="system" onclick="showNotifDetail('system-1')">
+                <div class="notif-icon system"><i class="fas fa-cog"></i></div>
+                <div class="notif-content">
+                    <div class="title">11月預假申請已開放</div>
+                    <div class="body">11月預假申請現已開放，截止日為 10/25，請及早規劃。</div>
+                    <div class="time">10/03 08:00</div>
+                </div>
+            </div>
+
+            <div class="notif-item" data-type="leave" onclick="showNotifDetail('leave-approve-2')">
+                <div class="notif-icon leave-approve"><i class="fas fa-check-circle"></i></div>
+                <div class="notif-content">
+                    <div class="title">預假申請已核准</div>
+                    <div class="body">您 10/15（三）的預假申請已由護理長核准。</div>
+                    <div class="time">10/01 16:45</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部導航 -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <i class="fas fa-home"></i><span>首頁</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <i class="fas fa-calendar-alt"></i><span>班表</span>
+        </a>
+        <a href="leave.html" class="nav-item">
+            <i class="fas fa-calendar-plus"></i><span>預假</span>
+        </a>
+        <a href="notifications.html" class="nav-item active">
+            <i class="fas fa-bell"></i><span>通知</span>
+            <span class="nav-badge">3</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="fas fa-cog"></i><span>設定</span>
+        </a>
+    </nav>
+
+    <!-- 通知詳情彈窗 -->
+    <div class="notif-detail-modal" id="notifDetailModal" onclick="closeNotifDetail()">
+        <div class="notif-detail-sheet" onclick="event.stopPropagation()">
+            <div class="detail-title-bar">
+                <h3 id="detailModalTitle">預假申請已核准</h3>
+                <button class="close-btn" onclick="closeNotifDetail()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="detail-meta">
+                <div class="item"><i class="fas fa-clock"></i> <span id="detailModalTime">2小時前</span></div>
+                <div class="item"><i class="fas fa-tag"></i> <span id="detailModalType">預假通知</span></div>
+            </div>
+            <div class="detail-body" id="detailModalBody">
+                <p>您 <strong>11月5日（三）</strong>的預假申請已由護理長 <strong>劉子安</strong> 核准。</p>
+                <br>
+                <p style="color:#999;font-size:13px;">申請日期：2025/10/02<br>
+                事由：家庭因素<br>
+                審核人：護理長 劉子安<br>
+                審核時間：2025/10/06 10:30</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function filterNotif(chip, type) {
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+
+            document.querySelectorAll('.notif-item').forEach(item => {
+                if (type === 'all') {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = item.dataset.type === type ? 'flex' : 'none';
+                }
+            });
+            // 顯示/隱藏日期標籤（簡化處理）
+        }
+
+        function markAllRead() {
+            document.querySelectorAll('.notif-item.unread').forEach(item => {
+                item.classList.remove('unread');
+            });
+            // 更新 badge
+            document.querySelectorAll('.nav-badge').forEach(b => b.style.display = 'none');
+        }
+
+        function showNotifDetail(type) {
+            const modal = document.getElementById('notifDetailModal');
+            modal.classList.add('show');
+
+            // 根據 type 填充不同內容（靜態 Demo 簡化處理）
+            const data = {
+                'leave-approve': {
+                    title: '預假申請已核准',
+                    time: '2小時前',
+                    type: '預假通知',
+                    body: `<p>您 <strong>11月5日（三）</strong>的預假申請已由護理長 <strong>劉子安</strong> 核准。</p>
+                           <br><p style="color:#999;font-size:13px;">申請日期：2025/10/02<br>事由：家庭因素<br>審核人：護理長 劉子安<br>審核時間：2025/10/06 10:30</p>`
+                },
+                'schedule-change': {
+                    title: '班表異動通知',
+                    time: '6小時前',
+                    type: '班表異動',
+                    body: `<p>您 <strong>10月20日（一）</strong>的班別已由 <span style="color:#059669;font-weight:600;">小夜班（E）</span> 調整為 <span style="color:#1D4ED8;font-weight:600;">白班（D）</span>。</p>
+                           <br><p><strong>調整後班次：</strong></p>
+                           <p>日期：10/20（一）<br>原班別：E 小夜班 15:30-23:30<br>新班別：D 白班 07:30-15:30</p>
+                           <br><p style="color:#999;font-size:13px;">異動人：護理長 劉子安<br>異動時間：2025/10/06 06:15<br><br>如有疑問請於 3 日內向護理長提出。</p>`
+                },
+                'announce-1': {
+                    title: '10月份院內感染管制教育訓練通知',
+                    time: '昨天 09:30',
+                    type: '院內公告',
+                    body: `<p><strong>主旨：</strong>10月份院內感染管制教育訓練</p><br>
+                           <p><strong>時間：</strong>2025年10月15日（三）14:00 - 16:00</p>
+                           <p><strong>地點：</strong>行政大樓 3F 第一會議室</p>
+                           <p><strong>講師：</strong>感染管制室 陳主任</p><br>
+                           <p><strong>課程內容：</strong></p>
+                           <p>1. 手部衛生稽核結果回顧<br>2. 多重抗藥性菌株防治更新<br>3. 個人防護裝備穿脫演練</p><br>
+                           <p style="color:#DC2626;font-weight:600;">請全體護理人員準時出席，缺席者須於一週內完成線上補課。</p>
+                           <p style="color:#999;font-size:13px;margin-top:12px;">發佈人：護理部<br>發佈時間：2025/10/05 09:30</p>`
+                },
+                'announce-2': {
+                    title: 'ICU-2F 10月排班表已公佈',
+                    time: '昨天 08:15',
+                    type: '單位公告',
+                    body: `<p>10月班表已完成排定並公佈，請至<strong>班表查詢</strong>頁面查看您的排班。</p><br>
+                           <p>如有任何疑問，請於 <strong>10月8日</strong> 前向護理長提出。</p>
+                           <p style="color:#999;font-size:13px;margin-top:12px;">發佈人：護理長 劉子安<br>發佈時間：2025/10/05 08:15</p>`
+                },
+                'leave-reject': {
+                    title: '預假申請已駁回',
+                    time: '10/03 14:20',
+                    type: '預假通知',
+                    body: `<p>您 <strong>10月3日（五）</strong>的預假申請因以下原因被駁回：</p>
+                           <p style="color:#DC2626;font-weight:600;margin:8px 0;">駁回原因：當日預假人數已達上限（3/3）</p>
+                           <p>建議您選擇其他日期重新申請。</p>
+                           <p style="color:#999;font-size:13px;margin-top:12px;">申請日期：2025/09/15<br>事由：家庭因素<br>您的預假權重：68 分<br>審核時間：2025/10/03 14:20</p>`
+                },
+                'system-1': {
+                    title: '11月預假申請已開放',
+                    time: '10/03 08:00',
+                    type: '系統通知',
+                    body: `<p>11月份預假申請現已開放，請至<strong>預假功能</strong>頁面提交申請。</p><br>
+                           <p><strong>申請截止日：</strong>2025年10月25日</p>
+                           <p><strong>每日預假上限：</strong>3 人</p><br>
+                           <p style="color:#1976D2;">提醒：逾截止日將無法提交預假申請，請及早規劃。</p>`
+                },
+                'leave-approve-2': {
+                    title: '預假申請已核准',
+                    time: '10/01 16:45',
+                    type: '預假通知',
+                    body: `<p>您 <strong>10月15日（三）</strong>的預假申請已由護理長核准。</p>
+                           <p style="color:#999;font-size:13px;margin-top:12px;">申請日期：2025/09/20<br>事由：個人事務<br>審核人：護理長 劉子安<br>審核時間：2025/10/01 16:45</p>`
+                }
+            };
+
+            const d = data[type] || data['leave-approve'];
+            document.getElementById('detailModalTitle').textContent = d.title;
+            document.getElementById('detailModalTime').textContent = d.time;
+            document.getElementById('detailModalType').textContent = d.type;
+            document.getElementById('detailModalBody').innerHTML = d.body;
+        }
+
+        function closeNotifDetail() {
+            document.getElementById('notifDetailModal').classList.remove('show');
+        }
+
+    </script>
+</body>
+</html>

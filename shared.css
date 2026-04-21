@@ -1,0 +1,369 @@
+/* ============================
+   護理師端手機版 - 共用樣式
+   ============================ */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Microsoft JhengHei', 'PingFang TC', -apple-system, sans-serif;
+    background: #E8EDF4;
+    color: #333;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+a { text-decoration: none; color: inherit; }
+
+/* 頂部列 */
+.top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 56px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    z-index: 100;
+}
+.top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.top-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1a73a7;
+}
+.top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.icon-btn {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    color: #555;
+    font-size: 18px;
+    position: relative;
+    transition: background 0.2s;
+}
+.icon-btn:active { background: #F0F0F0; }
+.top-badge {
+    position: absolute;
+    top: 2px; right: 0;
+    min-width: 16px; height: 16px;
+    background: #EF4444;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    padding: 0 4px;
+    border: 2px solid #fff;
+}
+
+/* 子頁面頂部列 */
+.top-bar .back-btn {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    color: #555;
+    font-size: 18px;
+}
+.top-bar .page-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #333;
+}
+
+/* 主內容區 */
+.main-content {
+    padding: 68px 16px 80px;
+    max-width: 480px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* 底部導航 */
+.bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 64px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    box-shadow: 0 -1px 8px rgba(0,0,0,0.06);
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: #999;
+    position: relative;
+    padding: 6px 12px;
+    transition: color 0.2s;
+}
+.nav-item i { font-size: 20px; }
+.nav-item.active { color: #2196F3; }
+.nav-badge {
+    position: absolute;
+    top: 0; right: 4px;
+    min-width: 16px; height: 16px;
+    background: #EF4444;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    padding: 0 4px;
+}
+
+/* 切換標籤列 */
+.tab-bar {
+    display: flex;
+    background: #fff;
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+}
+.tab-item {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #6B7280;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.25s;
+}
+.tab-item.active {
+    background: #2196F3;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(33,150,243,0.3);
+}
+
+/* 班別標籤色彩系統 */
+.shift-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.shift-tag.D { background: #DBEAFE; color: #1D4ED8; }
+.shift-tag.E { background: #D1FAE5; color: #059669; }
+.shift-tag.N { background: #F3E8FF; color: #7C3AED; }
+.shift-tag.off { background: #FEF3C7; color: #D97706; }
+.shift-tag.leave { background: #FFE4E6; color: #E11D48; }
+.shift-tag.pre-leave { background: #F1F5F9; color: #64748B; }
+.shift-tag.special { background: #ECFDF5; color: #047857; }
+.shift-tag.comp { background: #FFF7ED; color: #C2410C; }
+
+/* 色彩圖例小標 */
+.shift-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 0;
+    justify-content: center;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #888;
+}
+.legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+/* 卡片 */
+.card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+/* 個人資料彈窗 */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.profile-sheet {
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 20px 32px;
+    animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.avatar-lg {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #1a73a7, #2196F3);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700;
+}
+.profile-info {
+    margin-bottom: 20px;
+}
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #F0F0F0;
+    font-size: 14px;
+}
+.info-label { color: #999; }
+.btn-logout {
+    width: 100%;
+    padding: 14px;
+    background: #FEF2F2;
+    color: #DC2626;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* 月份切換器 */
+.month-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.month-switcher .arrow {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: #F0F4F8;
+    display: flex; align-items: center; justify-content: center;
+    color: #555;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+}
+.month-switcher .arrow:active { background: #E0E4E8; }
+.month-switcher .current {
+    font-size: 16px;
+    font-weight: 700;
+    color: #333;
+    min-width: 140px;
+    text-align: center;
+}
+
+/* 空狀態 */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #bbb;
+}
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 12px;
+    color: #ddd;
+}
+.empty-state p {
+    font-size: 14px;
+}
+
+/* 假日背景 */
+.holiday-bg {
+    background: #FFFBEB !important;
+}
+.holiday-label {
+    font-size: 11px;
+    color: #D97706;
+    font-weight: 500;
+}
+
+/* 按鈕 */
+.btn-primary {
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #1a73a7, #2196F3);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(33,150,243,0.25);
+    transition: all 0.2s;
+}
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-secondary {
+    padding: 10px 16px;
+    background: #F0F4F8;
+    color: #555;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+/* 狀態標籤 */
+.status-tag {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.status-tag.pending { background: #FEF3C7; color: #D97706; }
+.status-tag.approved { background: #D1FAE5; color: #059669; }
+.status-tag.rejected { background: #FEE2E2; color: #DC2626; }
+.status-tag.cancelled { background: #F1F5F9; color: #64748B; }

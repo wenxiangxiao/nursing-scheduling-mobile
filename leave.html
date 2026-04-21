@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>護理智慧排班系統 - 預假功能</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        /* 預假統計卡 */
+        .leave-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+        }
+        .stat-card .value {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+        .stat-card .value.blue { color: #2196F3; }
+        .stat-card .value.orange { color: #F59E0B; }
+        .stat-card .value.green { color: #10B981; }
+        .stat-card .label {
+            font-size: 11px;
+            color: #5A6475;
+            font-weight: 600;
+        }
+
+        /* 截止日提示 */
+        .deadline-banner {
+            background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #92400E;
+            margin-bottom: 16px;
+        }
+        .deadline-banner i { font-size: 16px; }
+
+        /* 預假月曆 */
+        .leave-cal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .leave-cal-header .left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .leave-cal-header .arrow {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: #F0F4F8; display: flex; align-items: center; justify-content: center;
+            color: #555; font-size: 13px; cursor: pointer; border: none;
+        }
+        .leave-cal-header .month-label { font-size: 15px; font-weight: 700; color: #333; }
+
+        .leave-cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 13px;
+            color: #5A6475;
+            font-weight: 700;
+            margin-bottom: 6px;
+            padding: 0 10px;
+        }
+        .leave-cal-weekdays span:first-child,
+        .leave-cal-weekdays span:last-child { color: #EF4444; }
+
+        .leave-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+        }
+        .leave-cell {
+            min-height: 72px;
+            border-radius: 8px;
+            padding: 5px 3px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            background: #F7F9FC;
+        }
+        .leave-cell:active { background: #E3F2FD; }
+        .leave-cell.other-month { opacity: 0.35; pointer-events: none; background: transparent; }
+        .leave-cell.today { background: #EFF6FF; border: 2px solid #2196F3; }
+        .leave-cell.holiday-bg { background: #FFF8EC; }
+        .leave-cell .cell-date {
+            font-size: 14px; font-weight: 700; color: #333;
+        }
+        .leave-cell.holiday-bg .cell-date { color: #EF4444; }
+        .leave-cell .cell-holiday {
+            font-size: 9px;
+            color: #D97706;
+            line-height: 1.1;
+        }
+        .leave-cell .cell-quota {
+            font-size: 11px;
+            color: #999;
+            margin-top: auto;
+        }
+        .leave-cell .cell-quota.full { color: #EF4444; font-weight: 700; }
+        .leave-cell .cell-names {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+        }
+        .leave-cell .cell-name-tag {
+            font-size: 10px;
+            background: #DBEAFE;
+            color: #1D4ED8;
+            border-radius: 4px;
+            padding: 2px 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .leave-cell .cell-name-tag.is-me {
+            background: #BBF7D0;
+            color: #15803D;
+            font-weight: 600;
+        }
+        .leave-cell.selected {
+            background: #2196F3;
+        }
+        .leave-cell.selected .cell-date { color: #fff; }
+        .leave-cell.selected .cell-quota { color: rgba(255,255,255,0.7); }
+        .leave-cell.selected .cell-holiday { color: rgba(255,255,255,0.8); }
+        .leave-cell.selected .cell-name-tag { background: rgba(255,255,255,0.3); color: #fff; }
+
+        /* 選中日期的預假詳情 */
+        .leave-detail-panel {
+            background: #fff;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 16px;
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .leave-detail-panel.show { display: block; }
+        .leave-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .leave-detail-header h4 { font-size: 15px; color: #333; }
+        .leave-detail-header .quota-info {
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .leave-detail-header .quota-info.available { background: #D1FAE5; color: #059669; }
+        .leave-detail-header .quota-info.full { background: #FEE2E2; color: #DC2626; }
+        .leave-detail-people {
+            margin-bottom: 12px;
+        }
+        .leave-detail-people .label {
+            font-size: 12px; color: #888; margin-bottom: 6px;
+        }
+        .leave-person-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #F5F5F5;
+        }
+        .leave-person-row:last-child { border-bottom: none; }
+        .leave-person-avatar {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: #fff;
+            background: linear-gradient(135deg, #3B82F6, #60A5FA);
+        }
+        .leave-person-info .name { font-size: 13px; font-weight: 600; }
+        .leave-person-info .meta { font-size: 11px; color: #999; }
+
+        .btn-apply-leave {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1a73a7, #2196F3);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 12px rgba(33,150,243,0.25);
+        }
+        .btn-apply-leave:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .btn-apply-leave:active:not(:disabled) { transform: scale(0.98); }
+
+        /* 預假紀錄 tab */
+        .leave-record-list { display: none; }
+        .leave-record-list.show { display: block; }
+
+        .record-item {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .record-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .record-top .date-text {
+            font-size: 15px; font-weight: 700; color: #333;
+        }
+        .record-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            font-size: 12px;
+            color: #888;
+        }
+        .record-detail .item {
+            display: flex; align-items: center; gap: 4px;
+        }
+        .record-detail .item i { font-size: 11px; color: #bbb; }
+
+        /* 申請表單彈窗 */
+        .form-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .form-modal.show { display: flex; }
+        .form-sheet {
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 480px;
+            padding: 24px 20px 32px;
+            animation: slideUp 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .form-title {
+            font-size: 18px; font-weight: 700; margin-bottom: 20px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .form-title .close-btn {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #F0F0F0; display: flex; align-items: center; justify-content: center;
+            color: #999; font-size: 14px; cursor: pointer; border: none;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block; font-size: 13px; color: #666; margin-bottom: 6px; font-weight: 500;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #E8EDF2;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            background: #F8FAFC;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: #2196F3;
+            background: #fff;
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1a73a7, #2196F3);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        /* 成功提示 */
+        .toast {
+            position: fixed;
+            top: 80px; left: 50%;
+            transform: translateX(-50%);
+            background: #10B981;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 400;
+            display: none;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            animation: fadeIn 0.3s ease;
+        }
+        .toast.show { display: flex; align-items: center; gap: 8px; }
+    </style>
+</head>
+<body>
+    <!-- 頂部列 -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <a href="home.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
+            <span class="page-title">預假功能</span>
+        </div>
+        <div class="top-bar-right">
+            <a href="notifications.html" class="icon-btn" style="position:relative;">
+                <i class="fas fa-bell"></i>
+                <span class="top-badge">3</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 預假/紀錄 切換 -->
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchLeaveTab('calendar')">預假月曆</div>
+            <div class="tab-item" onclick="switchLeaveTab('records')">預假紀錄</div>
+        </div>
+
+        <!-- ====== 預假月曆 ====== -->
+        <div id="leaveCalendar">
+            <!-- 統計卡 -->
+            <div class="leave-stats">
+                <div class="stat-card">
+                    <div class="value blue">2</div>
+                    <div class="label">本月已申請</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value orange">14</div>
+                    <div class="label">剩餘可申請天</div>
+                </div>
+                <div class="stat-card">
+                    <div class="value green">85%</div>
+                    <div class="label">核准率</div>
+                </div>
+            </div>
+
+            <!-- 截止提示 -->
+            <div class="deadline-banner">
+                <i class="fas fa-clock"></i>
+                <div>11月預假申請截止日：<strong>10月25號</strong>，逾期無法提交</div>
+            </div>
+
+            <!-- 月曆 -->
+            <div class="leave-cal-header">
+                <div class="left">
+                    <button class="arrow"><i class="fas fa-chevron-left"></i></button>
+                    <span class="month-label">2025年11月</span>
+                    <button class="arrow"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <button class="btn-secondary" onclick="openApplyForm()" id="btnNewApply">
+                    <i class="fas fa-plus"></i> 新增預假
+                </button>
+            </div>
+
+            <div class="leave-cal-weekdays">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+            </div>
+
+            <div class="leave-cal-grid">
+                <!-- 11月 2025：starts on Saturday -->
+                <!-- 第1週 -->
+                <div class="leave-cell other-month"><div class="cell-date">26</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">27</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">28</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">29</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">30</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">31</div></div>
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 1)">
+                    <div class="cell-date">1</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <!-- 第2週 -->
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 2)">
+                    <div class="cell-date">2</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 3)">
+                    <div class="cell-date">3</div>
+                    <div class="cell-names"><span class="cell-name-tag">林玉珍</span></div>
+                    <div class="cell-quota">1/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 4)">
+                    <div class="cell-date">4</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 5)">
+                    <div class="cell-date">5</div>
+                    <div class="cell-names"><span class="cell-name-tag is-me">林玉珍</span></div>
+                    <div class="cell-quota">1/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 6)">
+                    <div class="cell-date">6</div>
+                    <div class="cell-names"><span class="cell-name-tag is-me">林玉珍</span></div>
+                    <div class="cell-quota">1/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 7)">
+                    <div class="cell-date">7</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 8)">
+                    <div class="cell-date">8</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <!-- 第3週 -->
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 9)">
+                    <div class="cell-date">9</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 10)">
+                    <div class="cell-date">10</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 11)">
+                    <div class="cell-date">11</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 12)">
+                    <div class="cell-date">12</div>
+                    <div class="cell-names">
+                        <span class="cell-name-tag">張雅婷</span>
+                        <span class="cell-name-tag">陳冠宇</span>
+                    </div>
+                    <div class="cell-quota">2/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 13)">
+                    <div class="cell-date">13</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 14)">
+                    <div class="cell-date">14</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 15)">
+                    <div class="cell-date">15</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <!-- 第4週 -->
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 16)">
+                    <div class="cell-date">16</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 17)">
+                    <div class="cell-date">17</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 18)">
+                    <div class="cell-date">18</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 19)">
+                    <div class="cell-date">19</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 20)">
+                    <div class="cell-date">20</div>
+                    <div class="cell-names">
+                        <span class="cell-name-tag">李志強</span>
+                    </div>
+                    <div class="cell-quota">1/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 21)">
+                    <div class="cell-date">21</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 22)">
+                    <div class="cell-date">22</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <!-- 第5週 -->
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 23)">
+                    <div class="cell-date">23</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 24)">
+                    <div class="cell-date">24</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 25)">
+                    <div class="cell-date">25</div>
+                    <div class="cell-names">
+                        <span class="cell-name-tag">常佳佑</span>
+                        <span class="cell-name-tag">許家榮</span>
+                        <span class="cell-name-tag">吳宇倩</span>
+                    </div>
+                    <div class="cell-quota full">3/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 26)">
+                    <div class="cell-date">26</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 27)">
+                    <div class="cell-date">27</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell" onclick="selectLeaveDay(this, 28)">
+                    <div class="cell-date">28</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 29)">
+                    <div class="cell-date">29</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <!-- 第6週 -->
+                <div class="leave-cell holiday-bg" onclick="selectLeaveDay(this, 30)">
+                    <div class="cell-date">30</div>
+                    <div class="cell-quota">0/3</div>
+                </div>
+                <div class="leave-cell other-month"><div class="cell-date">1</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">2</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">3</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">4</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">5</div></div>
+                <div class="leave-cell other-month"><div class="cell-date">6</div></div>
+            </div>
+
+            <!-- 點選日期的詳情面板 -->
+            <div class="leave-detail-panel" id="leaveDetailPanel">
+                <div class="leave-detail-header">
+                    <h4 id="leaveDetailTitle">11月12日 週三</h4>
+                    <div class="quota-info available" id="leaveDetailQuota">可預約 1/3</div>
+                </div>
+                <div class="holiday-banner" id="leaveDetailHoliday" style="display:none;">
+                    <i class="fas fa-flag"></i>
+                    <span id="leaveDetailHolidayText"></span>
+                </div>
+                <div class="leave-detail-people" id="leaveDetailPeople">
+                    <div class="label">已預約人員</div>
+                    <div class="leave-person-row">
+                        <div class="leave-person-avatar">張</div>
+                        <div class="leave-person-info">
+                            <div class="name">張雅婷</div>
+                            <div class="meta">N1 護理師 ． 申請時間 10/01</div>
+                        </div>
+                    </div>
+                    <div class="leave-person-row">
+                        <div class="leave-person-avatar">陳</div>
+                        <div class="leave-person-info">
+                            <div class="name">陳冠宇</div>
+                            <div class="meta">N0 護理師 ． 申請時間 10/02</div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-apply-leave" onclick="openApplyForm()" id="btnApplyLeave">
+                    <i class="fas fa-calendar-plus"></i> 申請此日預假
+                </button>
+            </div>
+        </div>
+
+        <!-- ====== 預假紀錄 ====== -->
+        <div class="leave-record-list" id="leaveRecords">
+            <div class="record-item">
+                <div class="record-top">
+                    <div class="date-text">11月5日 週三</div>
+                    <span class="status-tag approved"><i class="fas fa-check"></i> 已核准</span>
+                </div>
+                <div class="record-detail">
+                    <div class="item"><i class="fas fa-clock"></i> 申請時間：10/02</div>
+                    <div class="item"><i class="fas fa-comment"></i> 事由：家庭因素</div>
+                    <div class="item"><i class="fas fa-user-check"></i> 核准：護理長</div>
+                    <div class="item"><i class="fas fa-weight-hanging"></i> 權重：72 分</div>
+                </div>
+            </div>
+            <div class="record-item">
+                <div class="record-top">
+                    <div class="date-text">11月6日 週四</div>
+                    <span class="status-tag approved"><i class="fas fa-check"></i> 已核准</span>
+                </div>
+                <div class="record-detail">
+                    <div class="item"><i class="fas fa-clock"></i> 申請時間：10/02</div>
+                    <div class="item"><i class="fas fa-comment"></i> 事由：家庭因素</div>
+                    <div class="item"><i class="fas fa-user-check"></i> 核准：護理長</div>
+                    <div class="item"><i class="fas fa-weight-hanging"></i> 權重：72 分</div>
+                </div>
+            </div>
+            <div class="record-item">
+                <div class="record-top">
+                    <div class="date-text">11月3日 週一</div>
+                    <span class="status-tag pending"><i class="fas fa-hourglass-half"></i> 審核中</span>
+                </div>
+                <div class="record-detail">
+                    <div class="item"><i class="fas fa-clock"></i> 申請時間：10/05</div>
+                    <div class="item"><i class="fas fa-comment"></i> 事由：進修</div>
+                    <div class="item"><i class="fas fa-user-clock"></i> 待核准</div>
+                    <div class="item"><i class="fas fa-weight-hanging"></i> 權重：72 分</div>
+                </div>
+            </div>
+            <div class="record-item">
+                <div class="record-top">
+                    <div class="date-text">10月15日 週三</div>
+                    <span class="status-tag approved"><i class="fas fa-check"></i> 已核准</span>
+                </div>
+                <div class="record-detail">
+                    <div class="item"><i class="fas fa-clock"></i> 申請時間：09/20</div>
+                    <div class="item"><i class="fas fa-comment"></i> 事由：個人事務</div>
+                    <div class="item"><i class="fas fa-user-check"></i> 核准：護理長</div>
+                    <div class="item"><i class="fas fa-weight-hanging"></i> 權重：68 分</div>
+                </div>
+            </div>
+            <div class="record-item">
+                <div class="record-top">
+                    <div class="date-text">10月3日 週五</div>
+                    <span class="status-tag rejected"><i class="fas fa-times"></i> 已駁回</span>
+                </div>
+                <div class="record-detail">
+                    <div class="item"><i class="fas fa-clock"></i> 申請時間：09/15</div>
+                    <div class="item"><i class="fas fa-comment"></i> 事由：家庭因素</div>
+                    <div class="item"><i class="fas fa-user-times"></i> 駁回原因：人數已滿</div>
+                    <div class="item"><i class="fas fa-weight-hanging"></i> 權重：68 分</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部導航 -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <i class="fas fa-home"></i><span>首頁</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <i class="fas fa-calendar-alt"></i><span>班表</span>
+        </a>
+        <a href="leave.html" class="nav-item active">
+            <i class="fas fa-calendar-plus"></i><span>預假</span>
+        </a>
+        <a href="notifications.html" class="nav-item">
+            <i class="fas fa-bell"></i><span>通知</span>
+            <span class="nav-badge">3</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="fas fa-cog"></i><span>設定</span>
+        </a>
+    </nav>
+
+    <!-- 申請表單 -->
+    <div class="form-modal" id="applyFormModal" onclick="closeApplyForm()">
+        <div class="form-sheet" onclick="event.stopPropagation()">
+            <div class="form-title">
+                新增預假申請
+                <button class="close-btn" onclick="closeApplyForm()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="form-group">
+                <label>預假日期</label>
+                <input type="date" id="applyDate" value="2025-11-12">
+            </div>
+            <div class="form-group">
+                <label>事由</label>
+                <select>
+                    <option value="">請選擇事由</option>
+                    <option value="family">家庭因素</option>
+                    <option value="study">進修</option>
+                    <option value="personal">個人事務</option>
+                    <option value="medical">就醫</option>
+                    <option value="other">其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>備註說明（選填）</label>
+                <textarea placeholder="如有需要補充說明，請在此輸入..."></textarea>
+            </div>
+            <div style="background:#F0F9FF;border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:#1976D2;">
+                <i class="fas fa-info-circle"></i> 預假權重將依據您的歷史預假紀錄自動計算。當同日預假人數超過上限時，依權重高低決定成功順序。
+            </div>
+            <button class="form-submit-btn" onclick="submitApply()">提交申請</button>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div class="toast" id="successToast">
+        <i class="fas fa-check-circle"></i> 預假申請已提交！
+    </div>
+
+    <script>
+        function switchLeaveTab(tab) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('leaveCalendar').style.display = tab === 'calendar' ? 'block' : 'none';
+            document.getElementById('leaveRecords').style.display = tab === 'records' ? 'block' : 'none';
+            if (tab === 'records') {
+                document.getElementById('leaveRecords').classList.add('show');
+            }
+        }
+
+        function selectLeaveDay(cell, day) {
+            document.querySelectorAll('.leave-cell.selected').forEach(c => c.classList.remove('selected'));
+            cell.classList.add('selected');
+
+            const panel = document.getElementById('leaveDetailPanel');
+            panel.classList.add('show');
+
+            const weekdays = ['日','一','二','三','四','五','六'];
+            const d = new Date(2025, 10, day);
+            const wd = weekdays[d.getDay()];
+            document.getElementById('leaveDetailTitle').textContent = `11月${day}日 週${wd}`;
+
+            // 假日判斷
+            const hol = document.getElementById('leaveDetailHoliday');
+            if (d.getDay() === 0 || d.getDay() === 6) {
+                hol.style.display = 'flex';
+                document.getElementById('leaveDetailHolidayText').textContent = d.getDay() === 0 ? '週日' : '週六';
+            } else {
+                hol.style.display = 'none';
+            }
+
+            // 額度顯示
+            const quotaEl = cell.querySelector('.cell-quota');
+            const quotaInfo = document.getElementById('leaveDetailQuota');
+            if (quotaEl) {
+                quotaInfo.textContent = quotaEl.textContent;
+                if (quotaEl.classList.contains('full')) {
+                    quotaInfo.className = 'quota-info full';
+                    document.getElementById('btnApplyLeave').disabled = true;
+                    document.getElementById('btnApplyLeave').innerHTML = '<i class="fas fa-ban"></i> 此日名額已滿';
+                } else {
+                    quotaInfo.className = 'quota-info available';
+                    document.getElementById('btnApplyLeave').disabled = false;
+                    document.getElementById('btnApplyLeave').innerHTML = '<i class="fas fa-calendar-plus"></i> 申請此日預假';
+                }
+            }
+        }
+
+        function openApplyForm() {
+            document.getElementById('applyFormModal').classList.add('show');
+        }
+        function closeApplyForm() {
+            document.getElementById('applyFormModal').classList.remove('show');
+        }
+        function submitApply() {
+            closeApplyForm();
+            const toast = document.getElementById('successToast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>

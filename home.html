@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>護理智慧排班系統 - 首頁</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        /* 首頁專用樣式 */
+        .greeting-card {
+            background: linear-gradient(135deg, #1a73a7, #2196F3);
+            border-radius: 16px;
+            padding: 20px;
+            color: #fff;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .greeting-card::after {
+            content: '';
+            position: absolute;
+            right: -20px; top: -20px;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.08);
+        }
+        .greeting-card .date {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+        .greeting-card .name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .greeting-card .unit {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+        .greeting-card .today-shift {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 10px 14px;
+        }
+        .greeting-card .shift-badge {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px;
+            background: #fff;
+            color: #2196F3;
+        }
+        .shift-badge.shift-D { color: #2196F3; }
+        .shift-badge.shift-E { color: #4CAF50; }
+        .shift-badge.shift-N { color: #9C27B0; }
+        .greeting-card .shift-info { font-size: 13px; }
+        .greeting-card .shift-info strong { font-size: 15px; display: block; margin-bottom: 2px; }
+
+        /* 快捷功能 */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .quick-action-item {
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+        }
+        .quick-action-icon {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px;
+            font-size: 22px;
+            position: relative;
+        }
+        .quick-action-icon.blue { background: #E3F2FD; color: #1976D2; }
+        .quick-action-icon.green { background: #E8F5E9; color: #388E3C; }
+        .quick-action-icon.orange { background: #FFF3E0; color: #F57C00; }
+        .quick-action-icon.purple { background: #F3E5F5; color: #7B1FA2; }
+        .quick-action-item span {
+            font-size: 12px;
+            color: #666;
+        }
+        .badge-dot {
+            position: absolute;
+            top: -2px; right: -2px;
+            width: 18px; height: 18px;
+            background: #EF4444;
+            color: #fff;
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600;
+            border: 2px solid #fff;
+        }
+
+        /* 公告區塊 */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .section-header h3 {
+            font-size: 16px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .section-header h3 i { color: #2196F3; font-size: 14px; }
+        .section-header a {
+            font-size: 13px;
+            color: #2196F3;
+            text-decoration: none;
+        }
+
+        .notice-list {
+            margin-bottom: 24px;
+        }
+        .notice-item {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notice-item:active { background: #F5F5F5; }
+        .notice-tag {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .notice-tag.hospital { background: #DBEAFE; color: #1D4ED8; }
+        .notice-tag.unit { background: #D1FAE5; color: #065F46; }
+        .notice-tag.system { background: #FEF3C7; color: #92400E; }
+        .notice-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .notice-content .title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .notice-content .meta {
+            font-size: 12px;
+            color: #999;
+        }
+        .notice-item.unread .title { color: #1976D2; }
+        .notice-item.unread::before {
+            content: '';
+            width: 6px; height: 6px;
+            background: #2196F3;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 8px;
+        }
+
+        /* 通知訊息區 */
+        .msg-list { margin-bottom: 24px; }
+        .msg-item {
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .msg-item:active { background: #F5F5F5; }
+        .msg-icon {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            font-size: 16px;
+        }
+        .msg-icon.approve { background: #D1FAE5; color: #059669; }
+        .msg-icon.alert { background: #FEE2E2; color: #DC2626; }
+        .msg-icon.info { background: #F3E8FF; color: #7C3AED; }
+        .msg-content { flex: 1; min-width: 0; }
+        .msg-content .title {
+            font-size: 14px; font-weight: 600; color: #333;
+            margin-bottom: 3px;
+        }
+        .msg-content .desc {
+            font-size: 12px; color: #888;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .msg-content .time {
+            font-size: 11px; color: #bbb; margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部列 -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%232196F3'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-size='14' font-weight='bold'%3E%E8%AD%B7%3C/text%3E%3C/svg%3E" alt="" style="width:28px;height:28px;border-radius:6px;">
+            <span class="top-title">護理智慧排班</span>
+        </div>
+        <div class="top-bar-right">
+            <a href="notifications.html" class="icon-btn" style="position:relative;">
+                <i class="fas fa-bell"></i>
+                <span class="top-badge">3</span>
+            </a>
+            <a href="#" class="icon-btn" onclick="showProfile()">
+                <i class="fas fa-user-circle"></i>
+            </a>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 問候卡片 -->
+        <div class="greeting-card">
+            <div class="date">2025年10月6日 週一</div>
+            <div class="name">早安，林玉珍 護理師</div>
+            <div class="unit">內科加護病房 (ICU-2F) ． N4 護理師</div>
+            <div class="today-shift">
+                <div class="shift-badge shift-D">D</div>
+                <div class="shift-info">
+                    <strong>今日白班</strong>
+                    07:30 - 15:30 ． 同班 8 人
+                </div>
+            </div>
+        </div>
+
+        <!-- 快捷功能 -->
+        <div class="quick-actions">
+            <a href="schedule.html" class="quick-action-item">
+                <div class="quick-action-icon blue">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <span>班表查詢</span>
+            </a>
+            <a href="leave.html" class="quick-action-item">
+                <div class="quick-action-icon green">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <span>預假月曆</span>
+            </a>
+            <a href="leave.html" class="quick-action-item">
+                <div class="quick-action-icon orange">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <span>預假紀錄</span>
+            </a>
+            <a href="notifications.html" class="quick-action-item">
+                <div class="quick-action-icon purple">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge-dot">3</span>
+                </div>
+                <span>通知中心</span>
+            </a>
+        </div>
+
+        <!-- 院內公告 -->
+        <div class="section-header">
+            <h3><i class="fas fa-bullhorn"></i> 公告訊息</h3>
+            <a href="#">查看全部 <i class="fas fa-chevron-right" style="font-size:10px;"></i></a>
+        </div>
+        <div class="notice-list">
+            <div class="notice-item unread">
+                <div class="notice-tag hospital">院內</div>
+                <div class="notice-content">
+                    <div class="title">10月份院內感染管制教育訓練通知</div>
+                    <div class="meta">護理部 ． 2025/10/05</div>
+                </div>
+            </div>
+            <div class="notice-item unread">
+                <div class="notice-tag unit">單位</div>
+                <div class="notice-content">
+                    <div class="title">ICU-2F 10月排班表已公佈</div>
+                    <div class="meta">護理長 劉子安 ． 2025/10/04</div>
+                </div>
+            </div>
+            <div class="notice-item">
+                <div class="notice-tag system">系統</div>
+                <div class="notice-content">
+                    <div class="title">11月預假申請開放，截止日為10月25號</div>
+                    <div class="meta">系統通知 ． 2025/10/03</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 站內通知 -->
+        <div class="section-header">
+            <h3><i class="fas fa-envelope"></i> 最新通知</h3>
+            <a href="notifications.html">查看全部 <i class="fas fa-chevron-right" style="font-size:10px;"></i></a>
+        </div>
+        <div class="msg-list">
+            <div class="msg-item">
+                <div class="msg-icon approve"><i class="fas fa-check-circle"></i></div>
+                <div class="msg-content">
+                    <div class="title">預假申請已核准</div>
+                    <div class="desc">您10/15的預假申請已由護理長核准</div>
+                    <div class="time">2小時前</div>
+                </div>
+            </div>
+            <div class="msg-item">
+                <div class="msg-icon info"><i class="fas fa-calendar-check"></i></div>
+                <div class="msg-content">
+                    <div class="title">11月預假申請已開放</div>
+                    <div class="desc">截止日為 10/25，請及早規劃預假</div>
+                    <div class="time">5小時前</div>
+                </div>
+            </div>
+            <div class="msg-item">
+                <div class="msg-icon alert"><i class="fas fa-exclamation-circle"></i></div>
+                <div class="msg-content">
+                    <div class="title">班表異動通知</div>
+                    <div class="desc">10/20 您的班別已由小夜班調整為白班</div>
+                    <div class="time">昨天</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部導航 -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item active">
+            <i class="fas fa-home"></i>
+            <span>首頁</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>班表</span>
+        </a>
+        <a href="leave.html" class="nav-item">
+            <i class="fas fa-calendar-plus"></i>
+            <span>預假</span>
+        </a>
+        <a href="notifications.html" class="nav-item">
+            <i class="fas fa-bell"></i>
+            <span>通知</span>
+            <span class="nav-badge">3</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="fas fa-cog"></i>
+            <span>設定</span>
+        </a>
+    </nav>
+
+    <!-- 個人資料彈窗 -->
+    <div class="modal-overlay" id="profileModal" style="display:none;" onclick="hideProfile()">
+        <div class="profile-sheet" onclick="event.stopPropagation()">
+            <div class="profile-header">
+                <div class="avatar-lg">林</div>
+                <div>
+                    <div style="font-weight:700;font-size:18px;">林玉珍</div>
+                    <div style="font-size:13px;color:#666;">N20231042 ． N4 護理師</div>
+                </div>
+            </div>
+            <div class="profile-info">
+                <div class="info-row"><span class="info-label">單位</span><span>內科加護病房 (ICU-2F)</span></div>
+                <div class="info-row"><span class="info-label">職級</span><span>N4 護理師</span></div>
+                <div class="info-row"><span class="info-label">到職日</span><span>2023/03/15</span></div>
+                <div class="info-row"><span class="info-label">院區</span><span>總院</span></div>
+            </div>
+            <button class="btn-logout" onclick="window.location.href='index.html'">
+                <i class="fas fa-sign-out-alt"></i> 登出
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function showProfile() {
+            document.getElementById('profileModal').style.display = 'flex';
+        }
+        function hideProfile() {
+            document.getElementById('profileModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

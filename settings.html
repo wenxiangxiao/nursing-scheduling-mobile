@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>護理智慧排班系統 - 設定</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        /* 個人資訊卡 */
+        .profile-card {
+            background: linear-gradient(135deg, #1a73a7, #2196F3);
+            border-radius: 16px;
+            padding: 20px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .profile-card .avatar {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; font-weight: 700;
+        }
+        .profile-card .info .name {
+            font-size: 18px; font-weight: 700; margin-bottom: 2px;
+        }
+        .profile-card .info .detail {
+            font-size: 12px; opacity: 0.85;
+        }
+
+        /* 設定群組 */
+        .settings-section {
+            margin-bottom: 24px;
+        }
+        .section-label {
+            font-size: 13px;
+            color: #4A5568;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            padding: 0 4px;
+            margin-bottom: 10px;
+        }
+        .settings-group {
+            background: #fff;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+        }
+        .setting-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid #F3F4F6;
+            gap: 12px;
+        }
+        .setting-item:last-child { border-bottom: none; }
+        .setting-item .icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .setting-item .icon.blue { background: #DBEAFE; color: #2563EB; }
+        .setting-item .icon.green { background: #D1FAE5; color: #059669; }
+        .setting-item .icon.purple { background: #F3E8FF; color: #7C3AED; }
+        .setting-item .icon.orange { background: #FEF3C7; color: #D97706; }
+        .setting-item .icon.gray { background: #F3F4F6; color: #6B7280; }
+        .setting-item .icon.red { background: #FEE2E2; color: #DC2626; }
+        .setting-item .text { flex: 1; min-width: 0; }
+        .setting-item .text .title {
+            font-size: 14px; font-weight: 600; color: #333;
+        }
+        .setting-item .text .desc {
+            font-size: 12px; color: #999; margin-top: 2px;
+        }
+        .setting-item .right {
+            flex-shrink: 0;
+            display: flex; align-items: center; gap: 4px;
+            color: #bbb; font-size: 13px;
+        }
+        .setting-item .right i { font-size: 12px; }
+
+        /* Toggle 開關 */
+        .toggle {
+            position: relative;
+            width: 44px; height: 24px;
+            flex-shrink: 0;
+        }
+        .toggle input {
+            opacity: 0;
+            width: 0; height: 0;
+            position: absolute;
+        }
+        .toggle-slider {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #DDD;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.25s;
+        }
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px; left: 2px;
+            transition: transform 0.25s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .toggle input:checked + .toggle-slider {
+            background: #2196F3;
+        }
+        .toggle input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+
+        /* 登出按鈕 */
+        .btn-logout-full {
+            width: 100%;
+            padding: 14px;
+            background: #fff;
+            color: #DC2626;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+            margin-bottom: 16px;
+        }
+        .btn-logout-full:active { background: #FEF2F2; }
+
+        /* 版本資訊 */
+        .version-text {
+            text-align: center;
+            font-size: 12px;
+            color: #ccc;
+            padding: 8px 0 16px;
+        }
+
+    </style>
+</head>
+<body>
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <a href="home.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
+            <span class="page-title">設定</span>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 個人資訊 -->
+        <div class="profile-card">
+            <div class="avatar">林</div>
+            <div class="info">
+                <div class="name">林玉珍</div>
+                <div class="detail">N20231042 ． N4 護理師 ． 內科加護病房 (ICU-2F)</div>
+            </div>
+        </div>
+
+        <!-- 帳號設定 -->
+        <div class="settings-section">
+            <div class="section-label">帳號設定</div>
+            <div class="settings-group">
+                <div class="setting-item">
+                    <div class="icon gray"><i class="fas fa-key"></i></div>
+                    <div class="text">
+                        <div class="title">變更密碼</div>
+                        <div class="desc">修改登入密碼</div>
+                    </div>
+                    <div class="right"><i class="fas fa-chevron-right"></i></div>
+                </div>
+                <div class="setting-item">
+                    <div class="icon blue"><i class="fas fa-cookie"></i></div>
+                    <div class="text">
+                        <div class="title">記住登入狀態</div>
+                        <div class="desc">下次開啟免重新登入（7天有效）</div>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 顯示設定 -->
+        <div class="settings-section">
+            <div class="section-label">顯示設定</div>
+            <div class="settings-group">
+                <div class="setting-item">
+                    <div class="icon purple"><i class="fas fa-calendar-alt"></i></div>
+                    <div class="text">
+                        <div class="title">班表預設檢視</div>
+                        <div class="desc">進入班表頁面時的預設模式</div>
+                    </div>
+                    <div class="right">月 <i class="fas fa-chevron-right"></i></div>
+                </div>
+                <div class="setting-item">
+                    <div class="icon orange"><i class="fas fa-palette"></i></div>
+                    <div class="text">
+                        <div class="title">班別顏色圖例</div>
+                        <div class="desc">查看各班別代碼與對應顏色</div>
+                    </div>
+                    <div class="right"><i class="fas fa-chevron-right"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 其他 -->
+        <div class="settings-section">
+            <div class="section-label">其他</div>
+            <div class="settings-group">
+                <div class="setting-item">
+                    <div class="icon gray"><i class="fas fa-info-circle"></i></div>
+                    <div class="text">
+                        <div class="title">關於系統</div>
+                        <div class="desc">版本資訊與使用條款</div>
+                    </div>
+                    <div class="right"><i class="fas fa-chevron-right"></i></div>
+                </div>
+                <div class="setting-item">
+                    <div class="icon gray"><i class="fas fa-question-circle"></i></div>
+                    <div class="text">
+                        <div class="title">使用說明</div>
+                        <div class="desc">操作指南與常見問題</div>
+                    </div>
+                    <div class="right"><i class="fas fa-chevron-right"></i></div>
+                </div>
+                <div class="setting-item">
+                    <div class="icon gray"><i class="fas fa-trash-alt"></i></div>
+                    <div class="text">
+                        <div class="title">清除快取</div>
+                        <div class="desc">清除本機暫存資料</div>
+                    </div>
+                    <div class="right"><i class="fas fa-chevron-right"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 登出 -->
+        <button class="btn-logout-full" onclick="window.location.href='index.html'">
+            <i class="fas fa-sign-out-alt"></i> 登出
+        </button>
+
+        <div class="version-text">護理智慧排班系統 v1.0.0</div>
+    </main>
+
+    <!-- 底部導航 -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <i class="fas fa-home"></i><span>首頁</span>
+        </a>
+        <a href="schedule.html" class="nav-item">
+            <i class="fas fa-calendar-alt"></i><span>班表</span>
+        </a>
+        <a href="leave.html" class="nav-item">
+            <i class="fas fa-calendar-plus"></i><span>預假</span>
+        </a>
+        <a href="notifications.html" class="nav-item">
+            <i class="fas fa-bell"></i><span>通知</span>
+            <span class="nav-badge">3</span>
+        </a>
+        <a href="settings.html" class="nav-item active">
+            <i class="fas fa-cog"></i><span>設定</span>
+        </a>
+    </nav>
+</body>
+</html>

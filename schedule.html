@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>護理智慧排班系統 - 班表查詢</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="shared.css">
+    <style>
+        /* ========== 月檢視 ========== */
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 13px;
+            color: #5A6475;
+            font-weight: 700;
+            margin-bottom: 6px;
+            padding: 0 8px;
+        }
+        .cal-weekdays span:first-child { color: #EF4444; }
+        .cal-weekdays span:last-child { color: #EF4444; }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            background: #fff;
+            padding: 8px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+        }
+        .cal-cell {
+            aspect-ratio: 1 / 1.25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            position: relative;
+            padding: 3px 2px;
+            gap: 3px;
+            background: #F7F9FC;
+        }
+        .cal-cell:active { background: #E3F2FD; }
+        .cal-cell.today { background: #EFF6FF; border: 2px solid #2196F3; }
+        .cal-cell.selected { background: #2196F3; }
+        .cal-cell.selected .cal-date { color: #fff; }
+        .cal-cell.selected .shift-tag { background: rgba(255,255,255,0.3); color: #fff; }
+        .cal-cell.other-month { opacity: 0.35; background: transparent; }
+        .cal-cell.holiday-bg { background: #FFF8EC; }
+        .cal-cell.holiday-bg .cal-date { color: #EF4444; }
+        .cal-date {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            line-height: 1;
+        }
+        .cal-cell .shift-tag {
+            width: 28px; height: 28px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 6px;
+        }
+        .cal-cell .holiday-dot {
+            position: absolute;
+            top: 2px; right: 4px;
+            width: 4px; height: 4px;
+            border-radius: 50%;
+            background: #EF4444;
+        }
+
+        /* 月檢視 - 當日詳情彈窗 */
+        .day-detail-panel {
+            background: #fff;
+            border-radius: 14px;
+            margin-top: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(60,80,120,0.08);
+            animation: fadeIn 0.2s ease;
+        }
+        .day-detail-panel.hide { display: none; }
+        .day-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .day-detail-header h4 { font-size: 15px; color: #333; }
+        .day-detail-header .close-btn {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            background: #F0F0F0;
+            display: flex; align-items: center; justify-content: center;
+            color: #999; font-size: 12px;
+            cursor: pointer; border: none;
+        }
+        .detail-my-shift {
+            background: #EFF6FF;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .detail-my-shift .shift-tag { width: 36px; height: 36px; font-size: 16px; border-radius: 8px; }
+        .detail-my-shift .info { font-size: 13px; color: #555; }
+        .detail-my-shift .info strong { font-size: 15px; color: #333; display: block; margin-bottom: 2px; }
+        .detail-colleagues { font-size: 13px; color: #666; }
+        .detail-colleagues .label { font-weight: 600; color: #333; margin-bottom: 8px; }
+        .colleague-list { display: flex; flex-direction: column; gap: 6px; }
+        .colleague-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+        }
+        .colleague-row .shift-tag { width: 24px; height: 24px; font-size: 11px; }
+        .colleague-row .name { font-weight: 500; }
+        .colleague-row .level { color: #999; font-size: 12px; }
+
+        /* ========== 週檢視（表格式，對齊） ========== */
+        .week-view { display: none; }
+        .week-nav {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; margin-bottom: 12px;
+        }
+        .week-nav .arrow {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: #F0F4F8; display: flex; align-items: center; justify-content: center;
+            color: #555; font-size: 14px; cursor: pointer; border: none;
+        }
+        .week-nav .current { font-size: 14px; font-weight: 600; color: #333; min-width: 180px; text-align: center; }
+
+        /* 表格容器 */
+        .week-table-wrap {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        /* 固定表頭 */
+        .week-table-header {
+            display: grid;
+            grid-template-columns: 72px repeat(7, 1fr);
+            background: #F8FAFC;
+            border-bottom: 1px solid #E8EDF2;
+        }
+        .week-th {
+            padding: 8px 2px;
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+            font-weight: 500;
+        }
+        .week-th .th-weekday { margin-bottom: 2px; }
+        .week-th .th-date { font-size: 13px; font-weight: 700; color: #333; }
+        .week-th.today-th { background: #EFF6FF; }
+        .week-th.today-th .th-date { color: #2196F3; }
+        .week-th.holiday-th .th-date { color: #EF4444; }
+        .week-th:first-child {
+            text-align: left;
+            padding-left: 12px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            color: #666;
+            font-weight: 600;
+        }
+
+        /* 我的班表列（置頂高亮） */
+        .week-row-me {
+            display: grid;
+            grid-template-columns: 72px repeat(7, 1fr);
+            align-items: center;
+            background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+            border-bottom: 2px solid #BFDBFE;
+        }
+        .week-row-me .name-cell {
+            padding: 8px 6px 8px 12px;
+        }
+        .week-row-me .name-cell .name {
+            font-size: 12px; font-weight: 700; color: #1D4ED8;
+        }
+        .week-row-me .name-cell .level {
+            font-size: 10px; color: #60A5FA;
+        }
+        .week-row-me .shift-cell {
+            display: flex; align-items: center; justify-content: center;
+            padding: 6px 2px;
+        }
+        .week-row-me .shift-cell .shift-tag {
+            width: 30px; height: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 7px;
+        }
+
+        /* 同事列 */
+        .week-body-scroll {
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+        }
+        .week-body-scroll::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+        .week-row {
+            display: grid;
+            grid-template-columns: 72px repeat(7, 1fr);
+            align-items: center;
+            border-bottom: 1px solid #F3F4F6;
+            transition: background 0.15s;
+        }
+        .week-row:last-child { border-bottom: none; }
+        .week-row:active { background: #F8FAFC; }
+        .week-row .name-cell {
+            padding: 7px 6px 7px 12px;
+            overflow: hidden;
+        }
+        .week-row .name-cell .name {
+            font-size: 12px; font-weight: 600; color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .week-row .name-cell .level {
+            font-size: 10px; color: #999;
+        }
+        .week-row .shift-cell {
+            display: flex; align-items: center; justify-content: center;
+            padding: 5px 2px;
+        }
+        .week-row .shift-cell .shift-tag {
+            width: 26px; height: 26px;
+            font-size: 11px;
+            border-radius: 6px;
+        }
+
+        /* 今日欄高亮 */
+        .week-row .shift-cell.today-col,
+        .week-row-me .shift-cell.today-col {
+            background: rgba(33,150,243,0.04);
+        }
+
+        /* 篩選/搜尋列 */
+        .week-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .week-search {
+            flex: 1;
+            padding: 8px 12px 8px 34px;
+            border: 1.5px solid #E8EDF2;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            background: #fff;
+            transition: border-color 0.2s;
+        }
+        .week-search:focus { border-color: #2196F3; }
+        .week-search-wrap {
+            position: relative;
+            flex: 1;
+        }
+        .week-search-wrap i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #bbb;
+            font-size: 14px;
+        }
+        .week-filter-chips {
+            display: flex;
+            gap: 6px;
+        }
+        .wf-chip {
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1.5px solid #E8EDF2;
+            background: #fff;
+            color: #888;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .wf-chip.active { border-color: #2196F3; background: #EFF6FF; color: #1D4ED8; }
+
+        /* 統計列 */
+        .week-stats-row {
+            display: grid;
+            grid-template-columns: 72px repeat(7, 1fr);
+            align-items: center;
+            background: #F8FAFC;
+            border-top: 2px solid #E8EDF2;
+            font-size: 10px;
+            color: #999;
+        }
+        .week-stats-row .stat-label {
+            padding: 6px 12px;
+            font-weight: 600;
+            font-size: 10px;
+            color: #666;
+        }
+        .week-stats-row .stat-cell {
+            text-align: center;
+            padding: 4px 2px;
+            line-height: 1.3;
+        }
+        .week-stats-row .stat-cell .num { font-weight: 700; color: #333; font-size: 11px; }
+
+        /* 人數指示 */
+        .week-people-count {
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+            margin-bottom: 8px;
+        }
+        .week-people-count strong { color: #333; }
+
+        /* ========== 日檢視 ========== */
+        .day-view { display: none; }
+        .day-nav {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; margin-bottom: 12px;
+        }
+        .day-nav .arrow {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: #F0F4F8; display: flex; align-items: center; justify-content: center;
+            color: #555; font-size: 14px; cursor: pointer; border: none;
+        }
+        .day-nav .current { font-size: 14px; font-weight: 600; color: #333; min-width: 180px; text-align: center; }
+
+        .day-my-card {
+            background: linear-gradient(135deg, #1a73a7, #2196F3);
+            border-radius: 14px;
+            padding: 16px;
+            color: #fff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .day-my-card .shift-badge-lg {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.95);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: 700;
+        }
+        .day-my-card .shift-badge-lg.D { color: #1D4ED8; }
+        .day-my-card .shift-badge-lg.E { color: #059669; }
+        .day-my-card .shift-badge-lg.N { color: #7C3AED; }
+        .day-my-card .shift-badge-lg.off { color: #D97706; }
+        .day-my-card .info h4 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+        .day-my-card .info p { font-size: 13px; opacity: 0.85; }
+
+        .day-shift-group { margin-bottom: 16px; }
+        .day-shift-group-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            padding-left: 4px;
+        }
+        .day-shift-group-title .shift-tag { width: 24px; height: 24px; font-size: 11px; }
+
+        .day-colleague-item {
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .day-colleague-item .left {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .day-colleague-item .avatar-sm {
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: #fff;
+        }
+        .day-colleague-item .avatar-sm.blue { background: linear-gradient(135deg, #3B82F6, #60A5FA); }
+        .day-colleague-item .avatar-sm.green { background: linear-gradient(135deg, #10B981, #34D399); }
+        .day-colleague-item .avatar-sm.purple { background: linear-gradient(135deg, #8B5CF6, #A78BFA); }
+        .day-colleague-item .avatar-sm.orange { background: linear-gradient(135deg, #F59E0B, #FBBF24); }
+        .day-colleague-item .name { font-size: 13px; font-weight: 600; }
+        .day-colleague-item .level { font-size: 11px; color: #999; }
+        .day-colleague-item .time { font-size: 11px; color: #888; text-align: right; }
+        .day-colleague-item.is-me {
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+        }
+        /* is-me 只用背景色區分，不加文字 */
+
+        /* 日檢視 - 折疊/展開 */
+        .day-shift-group-title {
+            cursor: pointer;
+        }
+        .day-shift-group-title .toggle-icon {
+            margin-left: auto;
+            font-size: 11px;
+            color: #bbb;
+            transition: transform 0.2s;
+        }
+        .day-shift-group.collapsed .day-shift-group-body {
+            display: none;
+        }
+        .day-shift-group.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+        .day-shift-group .preview-text {
+            display: none;
+            font-size: 11px;
+            color: #bbb;
+            padding: 4px 0 4px 34px;
+        }
+        .day-shift-group.collapsed .preview-text {
+            display: block;
+        }
+
+        /* 假日提示 */
+        .holiday-banner {
+            background: #FFFBEB;
+            border: 1px solid #FDE68A;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: #92400E;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .holiday-banner i { color: #F59E0B; }
+
+        /* 日檢視搜尋 */
+        .day-search-bar {
+            position: relative;
+            margin-bottom: 12px;
+        }
+        .day-search-bar input {
+            width: 100%;
+            padding: 9px 12px 9px 34px;
+            border: 1.5px solid #E8EDF2;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            background: #fff;
+        }
+        .day-search-bar input:focus { border-color: #2196F3; }
+        .day-search-bar i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #bbb;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部列 -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <a href="home.html" class="back-btn"><i class="fas fa-chevron-left"></i></a>
+            <span class="page-title">班表查詢</span>
+        </div>
+        <div class="top-bar-right">
+            <a href="notifications.html" class="icon-btn" style="position:relative;">
+                <i class="fas fa-bell"></i>
+                <span class="top-badge">3</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 月/週/日 切換 -->
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchView('month')">月</div>
+            <div class="tab-item" onclick="switchView('week')">週</div>
+            <div class="tab-item" onclick="switchView('day')">日</div>
+        </div>
+
+        <!-- ============= 月檢視 ============= -->
+        <div class="month-view" id="monthView">
+            <div class="month-switcher">
+                <button class="arrow"><i class="fas fa-chevron-left"></i></button>
+                <span class="current">2025年10月</span>
+                <button class="arrow"><i class="fas fa-chevron-right"></i></button>
+            </div>
+
+            <div class="cal-weekdays">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+            </div>
+
+            <div class="cal-grid" id="calGrid">
+                <!-- 第1週 -->
+                <div class="cal-cell other-month"><div class="cal-date">28</div></div>
+                <div class="cal-cell other-month"><div class="cal-date">29</div></div>
+                <div class="cal-cell other-month"><div class="cal-date">30</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 1)"><div class="cal-date">1</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 2)"><div class="cal-date">2</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 3)"><div class="cal-date">3</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 4)"><div class="cal-date">4</div><div class="shift-tag D">D</div><div class="holiday-dot"></div></div>
+                <!-- 第2週 -->
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 5)"><div class="cal-date">5</div><div class="shift-tag off">休</div><div class="holiday-dot"></div></div>
+                <div class="cal-cell holiday-bg today" onclick="showDayDetail(this, 6)"><div class="cal-date">6</div><div class="shift-tag D">D</div><div class="holiday-dot"></div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 7)"><div class="cal-date">7</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 8)"><div class="cal-date">8</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 9)"><div class="cal-date">9</div><div class="shift-tag E">E</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 10)"><div class="cal-date">10</div><div class="shift-tag E">E</div></div>
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 11)"><div class="cal-date">11</div><div class="shift-tag E">E</div><div class="holiday-dot"></div></div>
+                <!-- 第3週 -->
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 12)"><div class="cal-date">12</div><div class="shift-tag E">E</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 13)"><div class="cal-date">13</div><div class="shift-tag E">E</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 14)"><div class="cal-date">14</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 15)"><div class="cal-date">15</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 16)"><div class="cal-date">16</div><div class="shift-tag N">N</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 17)"><div class="cal-date">17</div><div class="shift-tag N">N</div></div>
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 18)"><div class="cal-date">18</div><div class="shift-tag N">N</div></div>
+                <!-- 第4週 -->
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 19)"><div class="cal-date">19</div><div class="shift-tag N">N</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 20)"><div class="cal-date">20</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 21)"><div class="cal-date">21</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 22)"><div class="cal-date">22</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 23)"><div class="cal-date">23</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 24)"><div class="cal-date">24</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 25)"><div class="cal-date">25</div><div class="shift-tag pre-leave">預</div><div class="holiday-dot"></div></div>
+                <!-- 第5週 -->
+                <div class="cal-cell holiday-bg" onclick="showDayDetail(this, 26)"><div class="cal-date">26</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 27)"><div class="cal-date">27</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 28)"><div class="cal-date">28</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 29)"><div class="cal-date">29</div><div class="shift-tag E">E</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 30)"><div class="cal-date">30</div><div class="shift-tag off">休</div></div>
+                <div class="cal-cell" onclick="showDayDetail(this, 31)"><div class="cal-date">31</div><div class="shift-tag D">D</div></div>
+                <div class="cal-cell other-month"><div class="cal-date">1</div></div>
+            </div>
+
+            <!-- 圖例 -->
+            <div class="shift-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#DBEAFE;"></div>D 白班</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#D1FAE5;"></div>E 小夜</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#F3E8FF;"></div>N 大夜</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#FEF3C7;"></div>休 休假</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#F1F5F9;"></div>預 預假</div>
+            </div>
+
+            <!-- 點選日期後的詳細面板 -->
+            <div class="day-detail-panel" id="dayDetailPanel" style="display:block;">
+                <div class="day-detail-header">
+                    <h4 id="detailTitle">10月6日 週一</h4>
+                    <button class="close-btn" onclick="closeDayDetail()"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="holiday-banner" id="detailHoliday" style="display:none;">
+                    <i class="fas fa-flag"></i>
+                    <span id="detailHolidayText">中秋節</span>
+                </div>
+                <div class="detail-my-shift">
+                    <div class="shift-tag D" id="detailShiftTag">D</div>
+                    <div class="info">
+                        <strong id="detailShiftName">白班</strong>
+                        <span id="detailShiftTime">07:30 - 15:30</span>
+                    </div>
+                </div>
+                <div class="detail-colleagues">
+                    <div class="label">同班同事</div>
+                    <div class="colleague-list" id="detailColleagues">
+                        <div class="colleague-row"><div class="shift-tag D">D</div><span class="name">李志強</span><span class="level">N0</span></div>
+                        <div class="colleague-row"><div class="shift-tag D">D</div><span class="name">王小華</span><span class="level">N2</span></div>
+                        <div class="colleague-row"><div class="shift-tag D">D</div><span class="name">趙靜芬</span><span class="level">N0</span></div>
+                        <div class="colleague-row"><div class="shift-tag D">D</div><span class="name">劉子安</span><span class="level">N3 組長</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============= 週檢視（表格式對齊版） ============= -->
+        <div class="week-view" id="weekView">
+            <div class="week-nav">
+                <button class="arrow"><i class="fas fa-chevron-left"></i></button>
+                <span class="current">10/5 (日) – 10/11 (六)</span>
+                <button class="arrow"><i class="fas fa-chevron-right"></i></button>
+            </div>
+
+            <!-- 搜尋 -->
+            <div class="week-toolbar">
+                <div class="week-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="week-search" placeholder="搜尋姓名..." oninput="weekSearch(this.value)">
+                </div>
+            </div>
+
+            <div class="week-people-count">共 <strong id="weekTotalCount">80</strong> 人</div>
+
+            <div class="week-table-wrap">
+                <div class="week-table-header">
+                    <div class="week-th">姓名</div>
+                    <div class="week-th holiday-th"><div class="th-weekday">日</div><div class="th-date">5</div></div>
+                    <div class="week-th today-th"><div class="th-weekday">一</div><div class="th-date">6</div></div>
+                    <div class="week-th"><div class="th-weekday">二</div><div class="th-date">7</div></div>
+                    <div class="week-th"><div class="th-weekday">三</div><div class="th-date">8</div></div>
+                    <div class="week-th"><div class="th-weekday">四</div><div class="th-date">9</div></div>
+                    <div class="week-th"><div class="th-weekday">五</div><div class="th-date">10</div></div>
+                    <div class="week-th holiday-th"><div class="th-weekday">六</div><div class="th-date">11</div></div>
+                </div>
+                <div class="week-row-me">
+                    <div class="name-cell"><div class="name">林玉珍</div><div class="level">N4</div></div>
+                    <div class="shift-cell"><div class="shift-tag off">休</div></div>
+                    <div class="shift-cell today-col"><div class="shift-tag D">D</div></div>
+                    <div class="shift-cell"><div class="shift-tag D">D</div></div>
+                    <div class="shift-cell"><div class="shift-tag D">D</div></div>
+                    <div class="shift-cell"><div class="shift-tag E">E</div></div>
+                    <div class="shift-cell"><div class="shift-tag E">E</div></div>
+                    <div class="shift-cell"><div class="shift-tag E">E</div></div>
+                </div>
+                <div class="week-body-scroll" id="weekBody"><!-- JS 生成 --></div>
+                <div class="week-stats-row" id="weekStatsWork"></div>
+                <div class="week-stats-row" id="weekStatsOff"></div>
+            </div>
+
+            <div class="shift-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#DBEAFE;"></div>D 白班</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#D1FAE5;"></div>E 小夜</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#F3E8FF;"></div>N 大夜</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#FEF3C7;"></div>休</div>
+            </div>
+        </div>
+
+        <!-- ============= 日檢視 ============= -->
+        <div class="day-view" id="dayView">
+            <div class="day-nav">
+                <button class="arrow"><i class="fas fa-chevron-left"></i></button>
+                <span class="current">2025年10月6日 週一</span>
+                <button class="arrow"><i class="fas fa-chevron-right"></i></button>
+            </div>
+
+            <div class="holiday-banner">
+                <i class="fas fa-flag"></i>
+                <span>中秋節（國定假日）</span>
+            </div>
+
+            <div class="day-my-card">
+                <div class="shift-badge-lg D">D</div>
+                <div class="info">
+                    <h4>白班</h4>
+                    <p id="dayMyInfo">07:30 - 15:30 ． 今日上班 56 人</p>
+                </div>
+            </div>
+
+            <div class="day-search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="搜尋同事姓名..." oninput="daySearch(this.value)">
+            </div>
+
+            <div id="dayGroups"><!-- JS 生成 --></div>
+        </div>
+    </main>
+
+    <!-- 底部導航 -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item">
+            <i class="fas fa-home"></i><span>首頁</span>
+        </a>
+        <a href="schedule.html" class="nav-item active">
+            <i class="fas fa-calendar-alt"></i><span>班表</span>
+        </a>
+        <a href="leave.html" class="nav-item">
+            <i class="fas fa-calendar-plus"></i><span>預假</span>
+        </a>
+        <a href="notifications.html" class="nav-item">
+            <i class="fas fa-bell"></i><span>通知</span>
+            <span class="nav-badge">3</span>
+        </a>
+        <a href="settings.html" class="nav-item">
+            <i class="fas fa-cog"></i><span>設定</span>
+        </a>
+    </nav>
+
+    <script>
+        function switchView(view) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('monthView').style.display = view === 'month' ? 'block' : 'none';
+            document.getElementById('weekView').style.display = view === 'week' ? 'block' : 'none';
+            document.getElementById('dayView').style.display = view === 'day' ? 'block' : 'none';
+        }
+
+        // ===== 月檢視 =====
+        function showDayDetail(cell, day) {
+            document.querySelectorAll('.cal-cell.selected').forEach(c => c.classList.remove('selected'));
+            cell.classList.add('selected');
+            const panel = document.getElementById('dayDetailPanel');
+            panel.style.display = 'block';
+            const weekdays = ['日','一','二','三','四','五','六'];
+            const d = new Date(2025, 9, day);
+            const wd = weekdays[d.getDay()];
+            document.getElementById('detailTitle').textContent = `10月${day}日 週${wd}`;
+            const holidays = {6:'中秋節', 10:'國慶日', 25:'台灣光復節'};
+            const hol = document.getElementById('detailHoliday');
+            if (holidays[day]) {
+                hol.style.display = 'flex';
+                document.getElementById('detailHolidayText').textContent = holidays[day];
+            } else if (d.getDay() === 0 || d.getDay() === 6) {
+                hol.style.display = 'flex';
+                document.getElementById('detailHolidayText').textContent = d.getDay() === 0 ? '週日' : '週六';
+            } else {
+                hol.style.display = 'none';
+            }
+            const shiftEl = cell.querySelector('.shift-tag');
+            if (shiftEl) {
+                const shiftCode = shiftEl.textContent.trim();
+                const tag = document.getElementById('detailShiftTag');
+                tag.textContent = shiftCode;
+                tag.className = 'shift-tag ' + (shiftEl.classList.contains('D') ? 'D' : shiftEl.classList.contains('E') ? 'E' : shiftEl.classList.contains('N') ? 'N' : shiftEl.classList.contains('off') ? 'off' : 'pre-leave');
+                const names = {D:'白班', E:'小夜班', N:'大夜班', '休':'休假', '預':'預假'};
+                const times = {D:'07:30 - 15:30', E:'15:30 - 23:30', N:'23:30 - 07:30', '休':'—', '預':'—'};
+                document.getElementById('detailShiftName').textContent = names[shiftCode] || shiftCode;
+                document.getElementById('detailShiftTime').textContent = times[shiftCode] || '';
+            }
+        }
+        function closeDayDetail() {
+            document.getElementById('dayDetailPanel').style.display = 'none';
+            document.querySelectorAll('.cal-cell.selected').forEach(c => c.classList.remove('selected'));
+        }
+
+        // ===== 80人假資料 =====
+        const STAFF_DATA = [
+            {name:'李志強',level:'N0'},{name:'張雅婷',level:'N1'},{name:'王小華',level:'N2'},
+            {name:'劉子安',level:'N3 組長'},{name:'趙靜芬',level:'N0'},{name:'陳冠宇',level:'N0'},
+            {name:'周俊明',level:'N2'},{name:'黃慧玲',level:'N3'},{name:'彭建華',level:'N1'},
+            {name:'吳美玲',level:'N1'},{name:'蔡志豪',level:'N2'},{name:'鄭佩琪',level:'N0'},
+            {name:'許家榮',level:'N1'},{name:'何宜靜',level:'N0'},{name:'林宗翰',level:'N2'},
+            {name:'常佳佑',level:'N1'},{name:'吳宇倩',level:'N0'},{name:'楊雅琪',level:'N1'},
+            {name:'賴怡君',level:'N0'},{name:'方淑芬',level:'N2'},{name:'曹珮瑜',level:'N3'},
+            {name:'潘志偉',level:'N0'},{name:'葉芷涵',level:'N1'},{name:'廖俊傑',level:'N2'},
+            {name:'高雅文',level:'N0'},{name:'簡佩蓉',level:'N1'},{name:'呂國華',level:'N0'},
+            {name:'徐淑惠',level:'N2'},{name:'范姜敏',level:'N1'},{name:'郭育如',level:'N0'},
+            {name:'邱婷婷',level:'N1'},{name:'洪志成',level:'N0'},{name:'沈佳慧',level:'N2'},
+            {name:'宋怡萱',level:'N0'},{name:'游承恩',level:'N1'},{name:'施雅雯',level:'N3'},
+            {name:'蕭文彬',level:'N0'},{name:'余佩真',level:'N1'},{name:'姚立偉',level:'N2'},
+            {name:'盧怡秀',level:'N0'},{name:'柯俊宏',level:'N1'},{name:'馬曉萍',level:'N0'},
+            {name:'段瑞芳',level:'N2'},{name:'梁嘉玲',level:'N1'},{name:'韓志遠',level:'N0'},
+            {name:'鍾佳琳',level:'N0'},{name:'湯雅惠',level:'N1'},{name:'童曉雲',level:'N2'},
+            {name:'顧美華',level:'N0'},{name:'石淑貞',level:'N1'},{name:'翁國銘',level:'N3'},
+            {name:'尤佳蓉',level:'N0'},{name:'白承翰',level:'N1'},{name:'甘宜芳',level:'N2'},
+            {name:'連俊賢',level:'N0'},{name:'華依婷',level:'N1'},{name:'巫瑋倫',level:'N0'},
+            {name:'卓雅如',level:'N2'},{name:'龔建宏',level:'N1'},{name:'嚴麗君',level:'N0'},
+            {name:'藍佳穎',level:'N0'},{name:'戴志明',level:'N1'},{name:'殷美珠',level:'N2'},
+            {name:'丁柏翰',level:'N0'},{name:'孟淑芬',level:'N1'},{name:'傅雅婷',level:'N0'},
+            {name:'章怡慧',level:'N3'},{name:'涂志豪',level:'N0'},{name:'雷佳音',level:'N1'},
+            {name:'凌俊宇',level:'N2'},{name:'賀欣怡',level:'N0'},{name:'鄒文娟',level:'N1'},
+            {name:'苗秀蘭',level:'N0'},{name:'屈國強',level:'N2'},{name:'程佩珊',level:'N1'},
+            {name:'駱雅涵',level:'N0'},{name:'夏建中',level:'N1'},{name:'秦怡如',level:'N0'},
+            {name:'易明哲',level:'N2'},{name:'文婉瑜',level:'N1'}
+        ];
+
+        // 為每位同事隨機產生一週班表（合理分布：D約30人 E約20人 N約10人 休約20人）
+        function genWeekShifts(idx) {
+            const patterns = [
+                ['D','D','D','D','D','休','休'],['D','D','D','休','D','D','休'],
+                ['休','D','D','D','D','D','休'],['D','休','D','D','D','休','D'],
+                ['休','D','D','D','休','D','D'],['D','D','休','D','D','D','休'],
+                ['E','E','E','E','E','休','休'],['E','E','E','休','E','E','休'],
+                ['休','E','E','E','E','E','休'],['E','休','E','E','E','E','休'],
+                ['休','E','E','E','休','E','E'],['E','E','休','E','E','休','E'],
+                ['N','N','N','休','休','N','N'],['N','N','休','休','N','N','N'],
+                ['休','N','N','N','N','休','休'],['N','休','休','N','N','N','N'],
+                ['休','休','D','休','D','D','休'],['休','D','休','休','E','E','E'],
+                ['D','D','D','D','休','休','D'],['E','E','E','E','休','休','E']
+            ];
+            return patterns[idx % patterns.length];
+        }
+
+        // 班別對應 CSS class
+        function shiftClass(s) { return s === '休' ? 'off' : s; }
+        function shiftLabel(s) { return s; }
+
+        // ===== 生成週檢視 =====
+        function buildWeekView() {
+            const body = document.getElementById('weekBody');
+            const workCounts = [0,0,0,0,0,0,0];
+            const offCounts = [0,0,0,0,0,0,0];
+            let html = '';
+
+            STAFF_DATA.forEach((p, i) => {
+                const shifts = genWeekShifts(i);
+                const shiftsStr = shifts.join(',');
+                html += `<div class="week-row" data-name="${p.name}" data-shifts="${shiftsStr}">`;
+                html += `<div class="name-cell"><div class="name">${p.name}</div><div class="level">${p.level}</div></div>`;
+                shifts.forEach((s, di) => {
+                    const cls = shiftClass(s);
+                    const todayCls = di === 1 ? ' today-col' : '';
+                    html += `<div class="shift-cell${todayCls}"><div class="shift-tag ${cls}">${shiftLabel(s)}</div></div>`;
+                    if (s === '休') offCounts[di]++; else workCounts[di]++;
+                });
+                html += '</div>';
+            });
+            body.innerHTML = html;
+
+            // 加上「我」的統計
+            const myShifts = ['休','D','D','D','E','E','E'];
+            myShifts.forEach((s,i) => { if(s==='休') offCounts[i]++; else workCounts[i]++; });
+
+            let workHtml = '<div class="stat-label">上班</div>';
+            let offHtml = '<div class="stat-label">休假</div>';
+            workCounts.forEach(c => { workHtml += `<div class="stat-cell"><div class="num">${c}</div></div>`; });
+            offCounts.forEach(c => { offHtml += `<div class="stat-cell"><div class="num">${c}</div></div>`; });
+            document.getElementById('weekStatsWork').innerHTML = workHtml;
+            document.getElementById('weekStatsOff').innerHTML = offHtml;
+        }
+
+        // ===== 生成日檢視 =====
+        function buildDayView() {
+            const colorMap = {D:'blue', E:'green', N:'purple', '休':'orange'};
+            const timeMap = {D:'07:30-15:30', E:'15:30-23:30', N:'23:30-07:30', '休':'休假'};
+            const nameMap = {D:'白班 07:30 - 15:30', E:'小夜班 15:30 - 23:30', N:'大夜班 23:30 - 07:30', '休':'休假'};
+
+            // 今日（週一=index 1）每個人的班
+            const groups = {D:[], E:[], N:[], '休':[]};
+            // 先加自己
+            groups['D'].unshift({name:'林玉珍', level:'N4', isMe: true});
+
+            STAFF_DATA.forEach((p, i) => {
+                const shifts = genWeekShifts(i);
+                const todayShift = shifts[1]; // 週一
+                if (groups[todayShift]) groups[todayShift].push({name: p.name, level: p.level, isMe: false});
+            });
+
+            const totalWork = groups['D'].length + groups['E'].length + groups['N'].length;
+            document.getElementById('dayMyInfo').textContent = `07:30 - 15:30 ．今日上班 ${totalWork} 人`;
+
+            let html = '';
+            ['D','E','N','休'].forEach(shift => {
+                const list = groups[shift];
+                if (!list.length) return;
+                const collapsed = shift === '休' ? ' collapsed' : '';
+                const groupId = 'group' + (shift === '休' ? 'Off' : shift);
+                const previewNames = list.slice(0,4).map(p=>p.name).join('、') + (list.length > 4 ? '...' : '');
+
+                html += `<div class="day-shift-group${collapsed}" id="${groupId}">`;
+                html += `<div class="day-shift-group-title" onclick="toggleGroup('${groupId}')">`;
+                html += `<div class="shift-tag ${shiftClass(shift)}">${shift}</div> ${nameMap[shift]}`;
+                html += `<span class="count" style="margin-left:auto;margin-right:8px;">${list.length} 人</span>`;
+                html += `<i class="fas fa-chevron-down toggle-icon"></i></div>`;
+                html += `<div class="day-shift-group-body">`;
+
+                list.forEach(p => {
+                    const meCls = p.isMe ? ' is-me' : '';
+                    const color = colorMap[shift];
+                    const lastName = p.name.charAt(0);
+                    html += `<div class="day-colleague-item${meCls}">`;
+                    html += `<div class="left"><div class="avatar-sm ${color}">${lastName}</div>`;
+                    html += `<div><div class="name">${p.name}</div><div class="level">${p.level} 護理師</div></div></div>`;
+                    html += `<div class="time">${timeMap[shift]}</div></div>`;
+                });
+
+                html += `</div>`;
+                html += `<div class="preview-text">${previewNames} 等 ${list.length} 人</div>`;
+                html += `</div>`;
+            });
+
+            document.getElementById('dayGroups').innerHTML = html;
+        }
+
+        // 初始化
+        buildWeekView();
+        buildDayView();
+
+        // ===== 週檢視搜尋 =====
+        function weekSearch(keyword) {
+            const rows = document.querySelectorAll('#weekBody .week-row');
+            const kw = keyword.trim().toLowerCase();
+            rows.forEach(row => {
+                const name = row.dataset.name.toLowerCase();
+                row.style.display = (!kw || name.includes(kw)) ? 'grid' : 'none';
+            });
+        }
+
+        // ===== 週檢視班別篩選 =====
+        function weekFilter(chip, type) {
+            document.querySelectorAll('.wf-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            const rows = document.querySelectorAll('#weekBody .week-row');
+            rows.forEach(row => {
+                if (type === 'all') {
+                    row.style.display = 'grid';
+                } else {
+                    row.style.display = row.dataset.shifts.includes(type) ? 'grid' : 'none';
+                }
+            });
+        }
+
+        // ===== 日檢視折疊 =====
+        function toggleGroup(id) {
+            document.getElementById(id).classList.toggle('collapsed');
+        }
+
+        // ===== 日檢視搜尋 =====
+        function daySearch(keyword) {
+            const kw = keyword.trim().toLowerCase();
+            document.querySelectorAll('#dayGroups .day-colleague-item').forEach(item => {
+                const name = item.querySelector('.name');
+                if (name) {
+                    item.style.display = (!kw || name.textContent.toLowerCase().includes(kw)) ? 'flex' : 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
